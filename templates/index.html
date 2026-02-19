@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CurricuForge AI</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1f1f2e, #2b2b45);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: #2f2f4f;
+            padding: 40px;
+            border-radius: 15px;
+            width: 600px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 15px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            background: linear-gradient(90deg, #5f6cff, #7b4dff);
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        #copyBtn {
+            background: #444;
+        }
+
+        #pdfBtn {
+            background: #2e8b57;
+        }
+
+        #result {
+            margin-top: 30px;
+            background: #1f1f2e;
+            padding: 20px;
+            border-radius: 10px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 14px;
+        }
+
+        .spinner {
+            margin: 15px auto;
+            border: 4px solid #444;
+            border-top: 4px solid #7b4dff;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚀 CurricuForge AI</h1>
+
+    <input id="skill" placeholder="Skill (e.g. Python)">
+    <input id="level" placeholder="Level">
+    <input id="semesters" placeholder="Number of Semesters">
+    <input id="hours" placeholder="Weekly Hours">
+    <input id="industry" placeholder="Industry Focus">
+
+    <button id="generateBtn" onclick="generate()">Generate Curriculum</button>
+
+    <button id="copyBtn" onclick="copyText()" style="display:none;">
+        Copy to Clipboard
+    </button>
+
+    <button id="pdfBtn" onclick="downloadPDF()" style="display:none;">
+        Download as PDF
+    </button>
+
+    <div id="result"></div>
+
+    <div class="footer">
+        AI-Powered Curriculum Generator • Flask + Ollama
+    </div>
+</div>
+
+<script>
+async function generate() {
+
+    const resultBox = document.getElementById("result");
+    const btn = document.getElementById("generateBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const pdfBtn = document.getElementById("pdfBtn");
+
+    btn.disabled = true;
+    btn.innerText = "Generating...";
+    copyBtn.style.display = "none";
+    pdfBtn.style.display = "none";
+
+    resultBox.innerHTML = `
+        <div style="text-align:center;">
+            <div class="spinner"></div>
+            Generating curriculum...
+        </div>
+    `;
+
+    const response = await fetch("/generate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            skill: document.getElementById("skill").value,
+            level: document.getElementById("level").value,
+            semesters: document.getElementById("semesters").value,
+            hours: document.getElementById("hours").value,
+            industry: document.getElementById("industry").value
+        })
+    });
+
+    const data = await response.json();
+
+    btn.disabled = false;
+    btn.innerText = "Generate Curriculum";
+
+    if (data.error) {
+        resultBox.innerText = "Error: " + data.error;
+        return;
+    }
+
+    resultBox.innerText = data.curriculum;
+
+    copyBtn.style.display = "block";
+    pdfBtn.style.display = "block";
+}
+
+function copyText() {
+    const text = document.getElementById("result").innerText;
+    navigator.clipboard.writeText(text);
+    alert("Copied to clipboard!");
+}
+
+async function downloadPDF() {
+
+    const content = document.getElementById("result").innerText;
+
+    const response = await fetch("/download", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ content: content })
+    });
+
+    if (!response.ok) {
+        alert("PDF generation failed");
+        return;
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "curriculum.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+</script>
+
+</body>
+</html>
